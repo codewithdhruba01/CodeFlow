@@ -3,6 +3,10 @@ module.exports = {
   content: ['./webview/**/*.{ts,tsx,html}'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Geist"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
         cf: {
           bg: '#0b0e14',

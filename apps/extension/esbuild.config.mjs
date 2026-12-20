@@ -18,6 +18,21 @@ async function copySqlWasm() {
   await fs.copyFile(wasmSource, wasmDest);
 }
 
+async function copyGeistFonts() {
+  const fontsSourceDir = path.resolve('node_modules/geist/dist/fonts');
+  const fontsDestDir = path.resolve('dist/webview/fonts');
+  await fs.mkdir(fontsDestDir, { recursive: true });
+
+  await fs.copyFile(
+    path.join(fontsSourceDir, 'geist-sans/Geist-Variable.woff2'),
+    path.join(fontsDestDir, 'Geist-Variable.woff2'),
+  );
+  await fs.copyFile(
+    path.join(fontsSourceDir, 'geist-mono/GeistMono-Variable.woff2'),
+    path.join(fontsDestDir, 'GeistMono-Variable.woff2'),
+  );
+}
+
 async function buildTailwindCss() {
   const inputPath = path.resolve('webview/index.css');
   const outputPath = path.resolve('dist/webview/index.css');
@@ -58,6 +73,7 @@ async function main() {
     entryPoints: ['webview/main.tsx'],
     bundle: true,
     outfile: 'dist/webview/index.js',
+    external: ['*.woff2'],
     format: 'iife',
     platform: 'browser',
     target: 'es2022',
@@ -66,7 +82,7 @@ async function main() {
     plugins: [cssRebuildPlugin],
   });
 
-  await copySqlWasm();
+  await Promise.all([copySqlWasm(), copyGeistFonts()]);
 
   if (isWatch) {
     await Promise.all([extensionCtx.watch(), webviewCtx.watch()]);
