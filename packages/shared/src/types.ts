@@ -1,5 +1,9 @@
 export type TaskStatus = 'todo' | 'in_progress' | 'paused' | 'done';
 
+export type TaskStatusFilter = 'all' | TaskStatus;
+
+export type TaskSortBy = 'created_desc' | 'created_asc' | 'priority_desc';
+
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 
 export type SessionStatus = 'active' | 'paused' | 'completed' | 'interrupted';

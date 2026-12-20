@@ -1,22 +1,44 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import type { TaskPriority } from '@codeflow/shared';
+import type { Task, TaskPriority } from '@codeflow/shared';
 
-interface CreateTaskDialogProps {
-  onClose: () => void;
-  onSubmit: (data: {
-    title: string;
-    description?: string;
-    priority: TaskPriority;
-    tags?: string[];
-  }) => void;
+interface TaskFormData {
+  title: string;
+  description?: string;
+  priority: TaskPriority;
+  tags?: string[];
+  dueDate?: number | null;
 }
 
-export function CreateTaskDialog({ onClose, onSubmit }: CreateTaskDialogProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState<TaskPriority>('medium');
-  const [tagsText, setTagsText] = useState('');
+interface CreateTaskDialogProps {
+  initialTask?: Task | null;
+  onClose: () => void;
+  onSubmit: (data: TaskFormData) => void;
+}
+
+function timestampToDateInput(ts?: number): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function dateInputToTimestamp(value: string): number | null {
+  if (!value) return null;
+  const [y, m, d] = value.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+}
+
+export function CreateTaskDialog({ initialTask, onClose, onSubmit }: CreateTaskDialogProps) {
+  const isEditing = Boolean(initialTask);
+  const [title, setTitle] = useState(initialTask?.title ?? '');
+  const [description, setDescription] = useState(initialTask?.description ?? '');
+  const [priority, setPriority] = useState<TaskPriority>(initialTask?.priority ?? 'medium');
+  const [dueDateStr, setDueDateStr] = useState(timestampToDateInput(initialTask?.dueDate));
+  const [tagsText, setTagsText] = useState(initialTask?.tags.join(', ') ?? '');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent) => {
@@ -32,11 +54,14 @@ export function CreateTaskDialog({ onClose, onSubmit }: CreateTaskDialogProps) {
       .map((t) => t.trim())
       .filter(Boolean);
 
+    const parsedDueDate = dateInputToTimestamp(dueDateStr);
+
     onSubmit({
       title: trimmed,
       description: description.trim() || undefined,
       priority,
-      tags: tags.length > 0 ? tags : undefined,
+      tags: isEditing ? tags : tags.length > 0 ? tags : undefined,
+      dueDate: isEditing ? parsedDueDate : (parsedDueDate ?? undefined),
     });
     onClose();
   };
@@ -44,7 +69,9 @@ export function CreateTaskDialog({ onClose, onSubmit }: CreateTaskDialogProps) {
   return (
     <div className="border-b border-cf-border bg-cf-surface p-3">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-cf-text">New Task</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-cf-text">
+          {isEditing ? 'Edit Task' : 'New Task'}
+        </h2>
         <button
           type="button"
           onClick={onClose}
@@ -92,13 +119,21 @@ export function CreateTaskDialog({ onClose, onSubmit }: CreateTaskDialogProps) {
           </select>
 
           <input
-            type="text"
-            value={tagsText}
-            onChange={(e) => setTagsText(e.target.value)}
-            placeholder="Tags (comma-separated)"
-            className="rounded border border-cf-border bg-cf-bg px-2 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent focus:outline-none"
+            type="date"
+            aria-label="Deadline"
+            value={dueDateStr}
+            onChange={(e) => setDueDateStr(e.target.value)}
+            className="rounded border border-cf-border bg-cf-bg px-2 py-1.5 text-xs text-cf-text focus:border-cf-accent focus:outline-none"
           />
         </div>
+
+        <input
+          type="text"
+          value={tagsText}
+          onChange={(e) => setTagsText(e.target.value)}
+          placeholder="Tags (comma-separated, optional)"
+          className="w-full rounded border border-cf-border bg-cf-bg px-2.5 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent focus:outline-none"
+        />
 
         <div className="flex justify-end gap-1.5 pt-1">
           <button
@@ -112,7 +147,7 @@ export function CreateTaskDialog({ onClose, onSubmit }: CreateTaskDialogProps) {
             type="submit"
             className="rounded bg-cf-accent px-3 py-1 text-xs font-medium text-cf-bg hover:bg-cf-accentHover"
           >
-            Create Task
+            {isEditing ? 'Save Changes' : 'Create Task'}
           </button>
         </div>
       </form>

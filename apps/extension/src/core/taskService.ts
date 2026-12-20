@@ -6,6 +6,7 @@ import {
   type ProjectStats,
   type Task,
   type TaskStatus,
+  type UpdateTaskInput,
 } from '@codeflow/shared';
 import type { ITaskRepository } from '../storage/repositories.js';
 
@@ -39,19 +40,54 @@ export class TaskService {
     return tasks.sort((a, b) => b.createdAt - a.createdAt);
   }
 
-  async updateStatus(taskId: string, status: TaskStatus): Promise<Task> {
+  async updateTask(taskId: string, updates: UpdateTaskInput): Promise<Task> {
     const task = await this.taskRepo.findById(taskId);
     if (!task) {
       throw new Error(`Task not found: ${taskId}`);
     }
 
+    if (updates.status === 'in_progress' && task.status !== 'in_progress') {
+      await this.pauseActiveTasksInProject(task.projectId, task.id);
+    }
+
     const updated: Task = {
       ...task,
-      status,
+      title: updates.title !== undefined ? validateTaskTitle(updates.title) : task.title,
+      description:
+        updates.description !== undefined ? updates.description.trim() : task.description,
+      status: updates.status ?? task.status,
+      priority: updates.priority ?? task.priority,
+      tags:
+        updates.tags !== undefined
+          ? updates.tags.map((t) => t.trim()).filter(Boolean)
+          : task.tags,
+      dueDate: updates.dueDate === null ? undefined : (updates.dueDate ?? task.dueDate),
       updatedAt: Date.now(),
     };
+
     await this.taskRepo.save(updated);
     return updated;
+  }
+
+  async updateStatus(taskId: string, status: TaskStatus): Promise<Task> {
+    return this.updateTask(taskId, { status });
+  }
+
+  private async pauseActiveTasksInProject(
+    projectId: string,
+    excludeTaskId: string,
+  ): Promise<void> {
+    const projectTasks = await this.taskRepo.findByProjectId(projectId);
+    const now = Date.now();
+    for (const candidate of projectTasks) {
+      if (candidate.id !== excludeTaskId && candidate.status === 'in_progress') {
+        await this.taskRepo.save({
+          ...candidate,
+          status: 'paused',
+          updatedAt: now,
+        });
+      }
+    }
   }
 
   async deleteTask(taskId: string): Promise<void> {

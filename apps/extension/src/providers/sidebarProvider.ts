@@ -108,6 +108,11 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
           await this.pushState();
           break;
         }
+        case 'task:update': {
+          await this.taskService.updateTask(msg.payload.taskId, msg.payload.updates);
+          await this.pushState();
+          break;
+        }
         case 'task:updateStatus': {
           await this.taskService.updateStatus(msg.payload.taskId, msg.payload.status);
           await this.pushState();

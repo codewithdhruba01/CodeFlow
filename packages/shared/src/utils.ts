@@ -1,4 +1,10 @@
-import type { ProjectStats, Task } from './types.js';
+import type {
+  ProjectStats,
+  Task,
+  TaskPriority,
+  TaskSortBy,
+  TaskStatusFilter,
+} from './types.js';
 
 /**
  * Generates a RFC 4122 v4 UUID using Web/Node crypto.
@@ -85,4 +91,60 @@ export function validateTaskTitle(rawTitle: string): string {
     throw new Error('Task title cannot exceed 200 characters.');
   }
   return trimmed;
+}
+
+export const PRIORITY_WEIGHT: Record<TaskPriority, number> = {
+  urgent: 4,
+  high: 3,
+  medium: 2,
+  low: 1,
+};
+
+/**
+ * Filters tasks by status and optional search query.
+ */
+export function filterTasks(
+  tasks: readonly Task[],
+  statusFilter: TaskStatusFilter = 'all',
+  searchQuery = '',
+): Task[] {
+  const query = searchQuery.trim().toLowerCase();
+  return tasks.filter((task) => {
+    if (task.deletedAt !== undefined) {
+      return false;
+    }
+    if (statusFilter !== 'all' && task.status !== statusFilter) {
+      return false;
+    }
+    if (query.length > 0) {
+      const inTitle = task.title.toLowerCase().includes(query);
+      const inDesc = task.description.toLowerCase().includes(query);
+      const inTags = task.tags.some((tag) => tag.toLowerCase().includes(query));
+      if (!inTitle && !inDesc && !inTags) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+/**
+ * Sorts tasks by priority or creation date without mutating the input array.
+ */
+export function sortTasks(tasks: readonly Task[], sortBy: TaskSortBy = 'created_desc'): Task[] {
+  const copy = [...tasks];
+  copy.sort((a, b) => {
+    switch (sortBy) {
+      case 'created_asc':
+        return a.createdAt - b.createdAt;
+      case 'priority_desc': {
+        const diff = PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority];
+        return diff !== 0 ? diff : b.createdAt - a.createdAt;
+      }
+      case 'created_desc':
+      default:
+        return b.createdAt - a.createdAt;
+    }
+  });
+  return copy;
 }

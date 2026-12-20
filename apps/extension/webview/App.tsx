@@ -1,10 +1,16 @@
 import { useEffect } from 'react';
 import { AlertCircle, CheckSquare } from 'lucide-react';
-import type { ExtensionToWebviewMessage, Task } from '@codeflow/shared';
+import {
+  filterTasks,
+  sortTasks,
+  type ExtensionToWebviewMessage,
+  type Task,
+} from '@codeflow/shared';
 import { CreateTaskDialog } from './components/CreateTaskDialog';
 import { Header } from './components/Header';
 import { ProjectProgress } from './components/ProjectProgress';
 import { TaskCard } from './components/TaskCard';
+import { TaskControls } from './components/TaskControls';
 import { useCodeFlowStore } from './store/useCodeFlowStore';
 import { postToExtension } from './vscodeApi';
 
@@ -12,12 +18,14 @@ function TaskGroup({
   title,
   tasks,
   activeTaskId,
+  onEdit,
   onUpdateStatus,
   onDelete,
 }: {
   title: string;
   tasks: Task[];
   activeTaskId: string | null;
+  onEdit: (task: Task) => void;
   onUpdateStatus: (taskId: string, status: Task['status']) => void;
   onDelete: (taskId: string) => void;
 }) {
@@ -39,6 +47,7 @@ function TaskGroup({
             key={task.id}
             task={task}
             isActive={task.id === activeTaskId}
+            onEdit={onEdit}
             onUpdateStatus={onUpdateStatus}
             onDelete={onDelete}
           />
@@ -56,9 +65,17 @@ export function App() {
     activeTaskId,
     stats,
     isCreateDialogOpen,
+    editingTask,
+    statusFilter,
+    sortBy,
+    searchQuery,
     errorMessage,
     applySnapshot,
     setCreateDialogOpen,
+    setEditingTask,
+    setStatusFilter,
+    setSortBy,
+    setSearchQuery,
     setErrorMessage,
   } = useCodeFlowStore();
 
@@ -84,9 +101,16 @@ export function App() {
     return () => window.removeEventListener('message', handleMessage);
   }, [applySnapshot, setCreateDialogOpen, setErrorMessage]);
 
-  const inProgressTasks = tasks.filter((t) => t.status === 'in_progress' || t.status === 'paused');
-  const todoTasks = tasks.filter((t) => t.status === 'todo');
-  const doneTasks = tasks.filter((t) => t.status === 'done');
+  const activeTask = tasks.find((t) => t.id === activeTaskId) ?? null;
+  const visibleTasks = sortTasks(filterTasks(tasks, statusFilter, searchQuery), sortBy);
+
+  const handleUpdateStatus = (taskId: string, status: Task['status']) =>
+    postToExtension({ type: 'task:updateStatus', payload: { taskId, status } });
+
+  const handleDelete = (taskId: string) =>
+    postToExtension({ type: 'task:delete', payload: { taskId } });
+
+  const showForm = isCreateDialogOpen || editingTask !== null;
 
   return (
     <div className="flex h-full flex-col bg-cf-bg text-cf-text">
@@ -103,6 +127,15 @@ export function App() {
 
       <ProjectProgress stats={stats} />
 
+      <TaskControls
+        statusFilter={statusFilter}
+        sortBy={sortBy}
+        searchQuery={searchQuery}
+        onStatusFilterChange={setStatusFilter}
+        onSortByChange={setSortBy}
+        onSearchQueryChange={setSearchQuery}
+      />
+
       {errorMessage && (
         <div className="flex items-center gap-2 border-b border-cf-danger/30 bg-cf-danger/10 px-3 py-2 text-xs text-cf-danger">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -117,26 +150,75 @@ export function App() {
         </div>
       )}
 
-      {isCreateDialogOpen && (
+      {showForm && (
         <CreateTaskDialog
-          onClose={() => setCreateDialogOpen(false)}
-          onSubmit={(payload) => postToExtension({ type: 'task:create', payload })}
+          key={editingTask?.id ?? 'new'}
+          initialTask={editingTask}
+          onClose={() => {
+            setCreateDialogOpen(false);
+            setEditingTask(null);
+          }}
+          onSubmit={(payload) => {
+            if (editingTask) {
+              postToExtension({
+                type: 'task:update',
+                payload: {
+                  taskId: editingTask.id,
+                  updates: {
+                    title: payload.title,
+                    description: payload.description ?? '',
+                    priority: payload.priority,
+                    tags: payload.tags,
+                    dueDate: payload.dueDate,
+                  },
+                },
+              });
+            } else {
+              postToExtension({
+                type: 'task:create',
+                payload: {
+                  title: payload.title,
+                  description: payload.description,
+                  priority: payload.priority,
+                  tags: payload.tags,
+                  dueDate: payload.dueDate ?? undefined,
+                },
+              });
+            }
+          }}
         />
       )}
 
       <main className="flex-1 space-y-4 overflow-y-auto p-3">
-        {tasks.length === 0 ? (
+        {activeTask && statusFilter === 'all' && !searchQuery && (
+          <TaskGroup
+            title="Active Working Task"
+            tasks={[activeTask]}
+            activeTaskId={activeTaskId}
+            onEdit={setEditingTask}
+            onUpdateStatus={handleUpdateStatus}
+            onDelete={handleDelete}
+          />
+        )}
+
+        {visibleTasks.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-cf-border bg-cf-surface/40 px-4 py-8 text-center">
             <CheckSquare className="mb-2 h-6 w-6 text-cf-muted" />
             <p className="text-xs font-medium text-cf-text">
-              {currentProject ? `No tasks in ${currentProject.name}` : 'No workspace detected'}
+              {tasks.length > 0
+                ? 'No matching tasks'
+                : currentProject
+                  ? `No tasks in ${currentProject.name}`
+                  : 'No workspace detected'}
             </p>
             <p className="mt-1 text-[11px] text-cf-muted">
-              {currentProject
-                ? 'Create your first task to start tracking your progress.'
-                : 'Open a project folder in your editor to get started.'}
+              {tasks.length > 0
+                ? 'Try clearing your search or status filter.'
+                : currentProject
+                  ? 'Create your first task to start tracking your progress.'
+                  : 'Open a project folder in your editor to get started.'}
             </p>
-            {currentProject && (
+            {currentProject && tasks.length === 0 && (
               <button
                 type="button"
                 onClick={() => setCreateDialogOpen(true)}
@@ -146,36 +228,52 @@ export function App() {
               </button>
             )}
           </div>
-        ) : (
+        ) : statusFilter === 'all' ? (
           <>
+            {Boolean(searchQuery) && (
+              <TaskGroup
+                title="In Progress"
+                tasks={visibleTasks.filter((t) => t.status === 'in_progress')}
+                activeTaskId={activeTaskId}
+                onEdit={setEditingTask}
+                onUpdateStatus={handleUpdateStatus}
+                onDelete={handleDelete}
+              />
+            )}
             <TaskGroup
-              title="In Progress"
-              tasks={inProgressTasks}
+              title="Paused"
+              tasks={visibleTasks.filter((t) => t.status === 'paused')}
               activeTaskId={activeTaskId}
-              onUpdateStatus={(taskId, status) =>
-                postToExtension({ type: 'task:updateStatus', payload: { taskId, status } })
-              }
-              onDelete={(taskId) => postToExtension({ type: 'task:delete', payload: { taskId } })}
+              onEdit={setEditingTask}
+              onUpdateStatus={handleUpdateStatus}
+              onDelete={handleDelete}
             />
             <TaskGroup
               title="Todo"
-              tasks={todoTasks}
+              tasks={visibleTasks.filter((t) => t.status === 'todo')}
               activeTaskId={activeTaskId}
-              onUpdateStatus={(taskId, status) =>
-                postToExtension({ type: 'task:updateStatus', payload: { taskId, status } })
-              }
-              onDelete={(taskId) => postToExtension({ type: 'task:delete', payload: { taskId } })}
+              onEdit={setEditingTask}
+              onUpdateStatus={handleUpdateStatus}
+              onDelete={handleDelete}
             />
             <TaskGroup
               title="Completed"
-              tasks={doneTasks}
+              tasks={visibleTasks.filter((t) => t.status === 'done')}
               activeTaskId={activeTaskId}
-              onUpdateStatus={(taskId, status) =>
-                postToExtension({ type: 'task:updateStatus', payload: { taskId, status } })
-              }
-              onDelete={(taskId) => postToExtension({ type: 'task:delete', payload: { taskId } })}
+              onEdit={setEditingTask}
+              onUpdateStatus={handleUpdateStatus}
+              onDelete={handleDelete}
             />
           </>
+        ) : (
+          <TaskGroup
+            title={statusFilter.replace('_', ' ')}
+            tasks={visibleTasks}
+            activeTaskId={activeTaskId}
+            onEdit={setEditingTask}
+            onUpdateStatus={handleUpdateStatus}
+            onDelete={handleDelete}
+          />
         )}
       </main>
     </div>

@@ -1,4 +1,4 @@
-import type { CodeFlowStateSnapshot, TaskPriority, TaskStatus } from './types.js';
+import type { CodeFlowStateSnapshot, TaskPriority, TaskStatus, UpdateTaskInput } from './types.js';
 
 export type WebviewToExtensionMessage =
   | { type: 'webview:ready' }
@@ -12,6 +12,10 @@ export type WebviewToExtensionMessage =
         tags?: string[];
         dueDate?: number;
       };
+    }
+  | {
+      type: 'task:update';
+      payload: { taskId: string; updates: UpdateTaskInput };
     }
   | {
       type: 'task:updateStatus';

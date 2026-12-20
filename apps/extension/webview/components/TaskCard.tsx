@@ -1,9 +1,19 @@
-import { CheckCircle2, Clock, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Pause,
+  Pencil,
+  Play,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { formatDuration, type Task, type TaskPriority, type TaskStatus } from '@codeflow/shared';
 
 interface TaskCardProps {
   task: Task;
   isActive: boolean;
+  onEdit: (task: Task) => void;
   onUpdateStatus: (taskId: string, status: TaskStatus) => void;
   onDelete: (taskId: string) => void;
 }
@@ -15,8 +25,23 @@ const PRIORITY_STYLES: Record<TaskPriority, string> = {
   urgent: 'text-cf-danger border-cf-danger/30',
 };
 
-export function TaskCard({ task, isActive, onUpdateStatus, onDelete }: TaskCardProps) {
+const STATUS_BADGE: Record<TaskStatus, { label: string; style: string }> = {
+  todo: { label: 'Todo', style: 'bg-cf-bg text-cf-muted border-cf-border' },
+  in_progress: {
+    label: 'In Progress',
+    style: 'bg-cf-accent/15 text-cf-accent border-cf-accent/30',
+  },
+  paused: {
+    label: 'Paused',
+    style: 'bg-cf-warning/15 text-cf-warning border-cf-warning/30',
+  },
+  done: { label: 'Done', style: 'bg-cf-success/15 text-cf-success border-cf-success/30' },
+};
+
+export function TaskCard({ task, isActive, onEdit, onUpdateStatus, onDelete }: TaskCardProps) {
   const isDone = task.status === 'done';
+  const statusBadge = STATUS_BADGE[task.status];
+  const isOverdue = Boolean(task.dueDate && !isDone && task.dueDate < Date.now());
 
   return (
     <div
@@ -55,18 +80,32 @@ export function TaskCard({ task, isActive, onUpdateStatus, onDelete }: TaskCardP
         </span>
       </div>
 
-      {task.tags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {task.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded bg-cf-bg px-1.5 py-0.5 text-[10px] text-cf-muted"
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <span
+          className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${statusBadge.style}`}
+        >
+          {statusBadge.label}
+        </span>
+
+        {task.dueDate && (
+          <span
+            className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] ${
+              isOverdue
+                ? 'border-cf-danger/40 bg-cf-danger/10 text-cf-danger'
+                : 'border-cf-border bg-cf-bg text-cf-muted'
+            }`}
+          >
+            <Calendar className="h-2.5 w-2.5" />
+            <span>{new Date(task.dueDate).toLocaleDateString()}</span>
+          </span>
+        )}
+
+        {task.tags.map((tag) => (
+          <span key={tag} className="rounded bg-cf-bg px-1.5 py-0.5 text-[10px] text-cf-muted">
+            #{tag}
+          </span>
+        ))}
+      </div>
 
       <div className="mt-2.5 flex items-center justify-between border-t border-cf-border/60 pt-2">
         <div className="flex items-center gap-1 font-mono text-[11px] text-cf-muted">
@@ -79,11 +118,11 @@ export function TaskCard({ task, isActive, onUpdateStatus, onDelete }: TaskCardP
             <button
               type="button"
               onClick={() => onUpdateStatus(task.id, 'in_progress')}
-              title="Start working"
+              title={task.status === 'paused' ? 'Resume working' : 'Start working'}
               className="flex items-center gap-1 rounded bg-cf-accent/15 px-2 py-0.5 text-[11px] font-medium text-cf-accent hover:bg-cf-accent/25"
             >
               <Play className="h-3 w-3" />
-              <span>Start</span>
+              <span>{task.status === 'paused' ? 'Resume' : 'Start'}</span>
             </button>
           )}
 
@@ -98,6 +137,15 @@ export function TaskCard({ task, isActive, onUpdateStatus, onDelete }: TaskCardP
               <span>Pause</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => onEdit(task)}
+            title="Edit task"
+            className="rounded p-1 text-cf-muted hover:bg-cf-elevated hover:text-cf-text"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
 
           {!isDone ? (
             <button

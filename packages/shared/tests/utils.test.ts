@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { computeProjectStats, formatDuration, generateId, validateTaskTitle } from '../src/utils.js';
+import {
+  computeProjectStats,
+  filterTasks,
+  formatDuration,
+  generateId,
+  sortTasks,
+  validateTaskTitle,
+} from '../src/utils.js';
 import type { Task } from '../src/types.js';
 
 describe('@codeflow/shared utils', () => {
@@ -68,5 +75,39 @@ describe('@codeflow/shared utils', () => {
     expect(stats.todoTasks).toBe(1);
     expect(stats.completionPercentage).toBe(50);
     expect(stats.totalTrackedMs).toBe(60_000);
+  });
+
+  it('filters and sorts tasks by status, search query, and priority', () => {
+    const tasks: Task[] = [
+      {
+        id: '1',
+        projectId: 'p1',
+        title: 'Low task',
+        description: 'Minor cleanup',
+        status: 'todo',
+        priority: 'low',
+        tags: ['chore'],
+        totalDuration: 0,
+        createdAt: 100,
+        updatedAt: 100,
+      },
+      {
+        id: '2',
+        projectId: 'p1',
+        title: 'Urgent bugfix',
+        description: 'Fix login crash',
+        status: 'in_progress',
+        priority: 'urgent',
+        tags: ['auth'],
+        totalDuration: 0,
+        createdAt: 200,
+        updatedAt: 200,
+      },
+    ];
+
+    expect(filterTasks(tasks, 'in_progress')).toHaveLength(1);
+    expect(filterTasks(tasks, 'all', 'auth').map((t) => t.id)).toEqual(['2']);
+    expect(sortTasks(tasks, 'priority_desc').map((t) => t.id)).toEqual(['2', '1']);
+    expect(sortTasks(tasks, 'created_asc').map((t) => t.id)).toEqual(['1', '2']);
   });
 });

@@ -85,4 +85,49 @@ describe('ProjectService & TaskService', () => {
     await taskService.deleteTask(created.id);
     expect(await taskService.listTasks(project.id)).toHaveLength(0);
   });
+
+  it('edits task fields, clears deadline, and enforces single active task', async () => {
+    const { projectRepo, taskRepo } = createInMemoryRepos();
+    const projectService = new ProjectService(projectRepo);
+    const taskService = new TaskService(taskRepo);
+
+    const project = await projectService.ensureProjectForWorkspace({
+      name: 'CodeFlow',
+      workspaceUri: 'file:///c:/workspace/CodeFlow',
+    });
+
+    const t1 = await taskService.createTask({
+      projectId: project.id,
+      title: 'Task One',
+      priority: 'medium',
+      dueDate: 1_800_000_000_000,
+    });
+    const t2 = await taskService.createTask({
+      projectId: project.id,
+      title: 'Task Two',
+      priority: 'urgent',
+    });
+
+    await taskService.updateStatus(t1.id, 'in_progress');
+    await taskService.updateStatus(t2.id, 'in_progress');
+
+    const t1After = await taskRepo.findById(t1.id);
+    const t2After = await taskRepo.findById(t2.id);
+    expect(t1After?.status).toBe('paused');
+    expect(t2After?.status).toBe('in_progress');
+
+    const edited = await taskService.updateTask(t1.id, {
+      title: 'Task One Updated',
+      description: 'Added details',
+      priority: 'high',
+      tags: ['phase2'],
+      dueDate: null,
+    });
+
+    expect(edited.title).toBe('Task One Updated');
+    expect(edited.description).toBe('Added details');
+    expect(edited.priority).toBe('high');
+    expect(edited.tags).toEqual(['phase2']);
+    expect(edited.dueDate).toBeUndefined();
+  });
 });
