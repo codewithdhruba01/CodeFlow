@@ -72,6 +72,23 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_sync_queue_created_at ON sync_queue(created_at);
     `,
   },
+  {
+    version: 2,
+    name: '002_task_file_changes',
+    up: `
+      CREATE TABLE IF NOT EXISTS task_file_changes (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL,
+        relative_path TEXT NOT NULL,
+        change_type TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+        UNIQUE(task_id, relative_path)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_task_file_changes_task_id ON task_file_changes(task_id);
+    `,
+  },
 ];
 
 export function runMigrations(db: Database): number {

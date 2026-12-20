@@ -4,12 +4,14 @@ import type {
   CodeFlowStateSnapshot,
   ExtensionToWebviewMessage,
   Project,
+  TaskFileChange,
   WebviewToExtensionMessage,
   WorkSessionWithSegments,
 } from '@codeflow/shared';
 import type { ProjectService } from '../core/projectService.js';
 import type { TaskService } from '../core/taskService.js';
 import { detectAllWorkspaces, detectPrimaryWorkspace } from '../core/workspaceDetector.js';
+import type { IFileChangeRepository } from '../storage/repositories.js';
 import type { TimeTrackingService } from '../tracking/timeTrackingService.js';
 import type { Logger } from '../utils/logger.js';
 
@@ -24,6 +26,7 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
     private readonly projectService: ProjectService,
     private readonly taskService: TaskService,
     private readonly timeTrackingService: TimeTrackingService,
+    private readonly fileChangeRepo: IFileChangeRepository,
     private readonly logger: Logger,
     private readonly onStateSynced?: (snapshot: CodeFlowStateSnapshot) => void,
   ) {}
@@ -163,6 +166,15 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
           await this.pushState();
           break;
         }
+        case 'file:open': {
+          const project = await this.projectService.getProjectById(msg.payload.projectId);
+          if (project) {
+            const baseUri = vscode.Uri.parse(project.workspaceUri);
+            const targetUri = vscode.Uri.joinPath(baseUri, msg.payload.relativePath);
+            await vscode.window.showTextDocument(targetUri, { preview: true });
+          }
+          break;
+        }
         case 'ui:openSettings': {
           await vscode.commands.executeCommand('workbench.action.openSettings', 'codeflow');
           break;
@@ -206,8 +218,10 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
       null;
 
     const taskSessions: Record<string, WorkSessionWithSegments[]> = {};
+    const taskFileChanges: Record<string, TaskFileChange[]> = {};
     for (const task of tasks) {
       taskSessions[task.id] = await this.timeTrackingService.getSessionsForTask(task.id);
+      taskFileChanges[task.id] = await this.fileChangeRepo.findByTaskId(task.id);
     }
 
     return {
@@ -218,6 +232,7 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
       activeSession,
       interruptedSession,
       taskSessions,
+      taskFileChanges,
       stats: this.taskService.getStats(tasks),
     };
   }

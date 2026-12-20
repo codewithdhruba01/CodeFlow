@@ -10,6 +10,16 @@ export type SessionStatus = 'active' | 'paused' | 'completed' | 'interrupted';
 
 export type SegmentType = 'active' | 'idle' | 'paused';
 
+export type FileChangeType = 'M' | 'A' | 'D';
+
+export interface TaskFileChange {
+  id: string;
+  taskId: string;
+  relativePath: string;
+  changeType: FileChangeType;
+  updatedAt: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -99,5 +109,6 @@ export interface CodeFlowStateSnapshot {
   activeSession: WorkSessionWithSegments | null;
   interruptedSession: InterruptedSessionInfo | null;
   taskSessions: Record<string, WorkSessionWithSegments[]>;
+  taskFileChanges: Record<string, TaskFileChange[]>;
   stats: ProjectStats;
 }

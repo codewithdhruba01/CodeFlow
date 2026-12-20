@@ -27,6 +27,7 @@ export type WebviewToExtensionMessage =
   | { type: 'session:resume'; payload: { taskId: string } }
   | { type: 'session:recoverResume'; payload: { sessionId: string } }
   | { type: 'session:recoverDiscard'; payload: { sessionId: string } }
+  | { type: 'file:open'; payload: { projectId: string; relativePath: string } }
   | { type: 'ui:openSettings' }
   | { type: 'ui:refresh' };
 

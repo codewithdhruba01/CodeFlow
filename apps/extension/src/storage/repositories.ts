@@ -1,4 +1,11 @@
-import type { Project, SessionSegment, Task, WorkSession } from '@codeflow/shared';
+import type {
+  FileChangeType,
+  Project,
+  SessionSegment,
+  Task,
+  TaskFileChange,
+  WorkSession,
+} from '@codeflow/shared';
 
 export interface IProjectRepository {
   findAll(): Promise<Project[]>;
@@ -21,4 +28,14 @@ export interface ISessionRepository {
   deleteSession(sessionId: string): Promise<void>;
   findSegmentsBySessionId(sessionId: string): Promise<SessionSegment[]>;
   saveSegment(segment: SessionSegment): Promise<void>;
+}
+
+export interface IFileChangeRepository {
+  findByTaskId(taskId: string): Promise<TaskFileChange[]>;
+  recordChange(
+    taskId: string,
+    relativePath: string,
+    changeType: FileChangeType,
+    now?: number,
+  ): Promise<void>;
 }

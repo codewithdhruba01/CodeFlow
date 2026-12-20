@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
   SqliteDatabase,
+  SqliteFileChangeRepository,
   SqliteProjectRepository,
   SqliteSessionRepository,
   SqliteSyncQueueRepository,
@@ -10,6 +11,7 @@ import {
 import type { Project, SessionSegment, Task, WorkSession } from '@codeflow/shared';
 import type { Logger } from '../utils/logger.js';
 import type {
+  IFileChangeRepository,
   IProjectRepository,
   ISessionRepository,
   ITaskRepository,
@@ -81,6 +83,7 @@ export async function createSqliteRepositories(
   projectRepo: IProjectRepository;
   taskRepo: ITaskRepository;
   sessionRepo: ISessionRepository;
+  fileChangeRepo: IFileChangeRepository;
   syncQueueRepo: SqliteSyncQueueRepository;
 }> {
   const dbPath = path.join(context.globalStorageUri.fsPath, 'codeflow.sqlite');
@@ -90,6 +93,7 @@ export async function createSqliteRepositories(
   const projectRepo = new SqliteProjectRepository(db);
   const taskRepo = new SqliteTaskRepository(db);
   const sessionRepo = new SqliteSessionRepository(db);
+  const fileChangeRepo = new SqliteFileChangeRepository(db);
   const syncQueueRepo = new SqliteSyncQueueRepository(db);
 
   await migrateLegacyMementoIfNeeded(
@@ -101,5 +105,5 @@ export async function createSqliteRepositories(
     logger,
   );
 
-  return { db, projectRepo, taskRepo, sessionRepo, syncQueueRepo };
+  return { db, projectRepo, taskRepo, sessionRepo, fileChangeRepo, syncQueueRepo };
 }

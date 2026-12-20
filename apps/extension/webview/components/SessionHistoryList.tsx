@@ -11,16 +11,16 @@ function formatTime(ts: number): string {
 export function SessionHistoryList({ sessions }: SessionHistoryListProps) {
   if (sessions.length === 0) {
     return (
-      <p className="mt-2 border-t border-cf-border/60 pt-2 text-[11px] text-cf-muted">
+      <p className="mt-2.5 border-t border-cf-border/60 pt-2 text-[11px] text-cf-muted">
         No recorded work sessions yet.
       </p>
     );
   }
 
   return (
-    <div className="mt-2 space-y-1.5 border-t border-cf-border/60 pt-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-cf-muted">
-        Session History ({sessions.length})
+    <div className="mt-2.5 space-y-1.5 border-t border-cf-border/60 pt-2.5">
+      <div className="text-[10px] font-medium uppercase tracking-wider text-cf-muted">
+        Sessions ({sessions.length})
       </div>
       <div className="max-h-36 space-y-1 overflow-y-auto pr-0.5">
         {sessions.map((session, idx) => {
@@ -29,16 +29,16 @@ export function SessionHistoryList({ sessions }: SessionHistoryListProps) {
           return (
             <div
               key={session.id}
-              className="flex items-center justify-between rounded bg-cf-bg px-2 py-1 text-[10px]"
+              className="flex items-center justify-between rounded-lg bg-cf-bg/80 px-2.5 py-1.5 text-[10px]"
             >
               <div>
-                <span className="font-medium text-cf-text">Session {sessionNumber}</span>
+                <span className="font-medium text-cf-text">#{sessionNumber}</span>
                 <span className="ml-1.5 text-cf-muted">
                   {formatTime(session.startedAt)}
-                  {session.endedAt ? `–${formatTime(session.endedAt)}` : ' (Open)'}
+                  {session.endedAt ? ` – ${formatTime(session.endedAt)}` : ' (Open)'}
                 </span>
               </div>
-              <div className="text-right font-mono">
+              <div className="text-right font-mono tabular-nums">
                 <span className="text-cf-accent">{formatDuration(session.activeDuration)}</span>
                 {nonActiveMs > 0 && (
                   <span className="ml-1.5 text-cf-muted">

@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   SqliteDatabase,
+  SqliteFileChangeRepository,
   SqliteProjectRepository,
   SqliteSessionRepository,
   SqliteSyncQueueRepository,
@@ -115,6 +116,47 @@ describe('@codeflow/database', () => {
 
     await syncQueue.markDone(pending[0]!.id);
     expect(await syncQueue.listPending()).toHaveLength(0);
+
+    await db.close();
+  });
+
+  it('records task file changes and preserves A when newly added file is modified', async () => {
+    const db = await SqliteDatabase.open();
+    const projectRepo = new SqliteProjectRepository(db);
+    const taskRepo = new SqliteTaskRepository(db);
+    const fileChangeRepo = new SqliteFileChangeRepository(db);
+
+    await projectRepo.save({
+      id: 'p1',
+      name: 'CodeFlow',
+      workspaceUri: 'file:///c:/CodeFlow',
+      createdAt: 1,
+      updatedAt: 1,
+      archived: false,
+    });
+    await taskRepo.save({
+      id: 't1',
+      projectId: 'p1',
+      title: 'Track files',
+      description: '',
+      status: 'in_progress',
+      priority: 'medium',
+      tags: [],
+      totalDuration: 0,
+      createdAt: 1,
+      updatedAt: 1,
+    });
+
+    await fileChangeRepo.recordChange('t1', 'apps/extension/src/newFile.ts', 'A', 100);
+    await fileChangeRepo.recordChange('t1', 'apps/extension/src/newFile.ts', 'M', 200);
+    await fileChangeRepo.recordChange('t1', 'package.json', 'M', 300);
+
+    const changes = await fileChangeRepo.findByTaskId('t1');
+    expect(changes).toHaveLength(2);
+    expect(changes[0]?.relativePath).toBe('package.json');
+    expect(changes[0]?.changeType).toBe('M');
+    expect(changes[1]?.relativePath).toBe('apps/extension/src/newFile.ts');
+    expect(changes[1]?.changeType).toBe('A');
 
     await db.close();
   });

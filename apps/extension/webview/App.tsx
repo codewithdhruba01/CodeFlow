@@ -6,6 +6,7 @@ import {
   sortTasks,
   type ExtensionToWebviewMessage,
   type Task,
+  type TaskFileChange,
   type WorkSessionWithSegments,
 } from '@codeflow/shared';
 import { CreateTaskDialog } from './components/CreateTaskDialog';
@@ -22,18 +23,22 @@ function TaskGroup({
   activeTaskId,
   activeSession,
   taskSessions,
+  taskFileChanges,
   onEdit,
   onUpdateStatus,
   onDelete,
+  onOpenFile,
 }: {
   title: string;
   tasks: Task[];
   activeTaskId: string | null;
   activeSession: WorkSessionWithSegments | null;
   taskSessions: Record<string, WorkSessionWithSegments[]>;
+  taskFileChanges: Record<string, TaskFileChange[]>;
   onEdit: (task: Task) => void;
   onUpdateStatus: (taskId: string, status: Task['status']) => void;
   onDelete: (taskId: string) => void;
+  onOpenFile: (relativePath: string) => void;
 }) {
   if (tasks.length === 0) {
     return null;
@@ -55,9 +60,11 @@ function TaskGroup({
             isActive={task.id === activeTaskId}
             activeSession={activeSession}
             sessions={taskSessions[task.id] ?? []}
+            fileChanges={taskFileChanges[task.id] ?? []}
             onEdit={onEdit}
             onUpdateStatus={onUpdateStatus}
             onDelete={onDelete}
+            onOpenFile={onOpenFile}
           />
         ))}
       </div>
@@ -74,6 +81,7 @@ export function App() {
     activeSession,
     interruptedSession,
     taskSessions,
+    taskFileChanges,
     stats,
     isCreateDialogOpen,
     editingTask,
@@ -120,6 +128,14 @@ export function App() {
 
   const handleDelete = (taskId: string) =>
     postToExtension({ type: 'task:delete', payload: { taskId } });
+
+  const handleOpenFile = (relativePath: string) => {
+    if (!currentProject) return;
+    postToExtension({
+      type: 'file:open',
+      payload: { projectId: currentProject.id, relativePath },
+    });
+  };
 
   const showForm = isCreateDialogOpen || editingTask !== null;
 
@@ -247,9 +263,11 @@ export function App() {
             activeTaskId={activeTaskId}
             activeSession={activeSession}
             taskSessions={taskSessions}
+            taskFileChanges={taskFileChanges}
             onEdit={setEditingTask}
             onUpdateStatus={handleUpdateStatus}
             onDelete={handleDelete}
+            onOpenFile={handleOpenFile}
           />
         )}
 
@@ -289,9 +307,11 @@ export function App() {
                 activeTaskId={activeTaskId}
                 activeSession={activeSession}
                 taskSessions={taskSessions}
+                taskFileChanges={taskFileChanges}
                 onEdit={setEditingTask}
                 onUpdateStatus={handleUpdateStatus}
                 onDelete={handleDelete}
+                onOpenFile={handleOpenFile}
               />
             )}
             <TaskGroup
@@ -300,9 +320,11 @@ export function App() {
               activeTaskId={activeTaskId}
               activeSession={activeSession}
               taskSessions={taskSessions}
+              taskFileChanges={taskFileChanges}
               onEdit={setEditingTask}
               onUpdateStatus={handleUpdateStatus}
               onDelete={handleDelete}
+              onOpenFile={handleOpenFile}
             />
             <TaskGroup
               title="Todo"
@@ -310,9 +332,11 @@ export function App() {
               activeTaskId={activeTaskId}
               activeSession={activeSession}
               taskSessions={taskSessions}
+              taskFileChanges={taskFileChanges}
               onEdit={setEditingTask}
               onUpdateStatus={handleUpdateStatus}
               onDelete={handleDelete}
+              onOpenFile={handleOpenFile}
             />
             <TaskGroup
               title="Completed"
@@ -320,9 +344,11 @@ export function App() {
               activeTaskId={activeTaskId}
               activeSession={activeSession}
               taskSessions={taskSessions}
+              taskFileChanges={taskFileChanges}
               onEdit={setEditingTask}
               onUpdateStatus={handleUpdateStatus}
               onDelete={handleDelete}
+              onOpenFile={handleOpenFile}
             />
           </>
         ) : (
@@ -332,9 +358,11 @@ export function App() {
             activeTaskId={activeTaskId}
             activeSession={activeSession}
             taskSessions={taskSessions}
+            taskFileChanges={taskFileChanges}
             onEdit={setEditingTask}
             onUpdateStatus={handleUpdateStatus}
             onDelete={handleDelete}
+            onOpenFile={handleOpenFile}
           />
         )}
       </main>

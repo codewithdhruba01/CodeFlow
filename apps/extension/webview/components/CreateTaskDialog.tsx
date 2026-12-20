@@ -67,15 +67,15 @@ export function CreateTaskDialog({ initialTask, onClose, onSubmit }: CreateTaskD
   };
 
   return (
-    <div className="border-b border-cf-border bg-cf-surface p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-cf-text">
+    <div className="border-b border-cf-border/80 bg-cf-surface/90 p-3.5">
+      <div className="mb-2.5 flex items-center justify-between">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-cf-muted">
           {isEditing ? 'Edit Task' : 'New Task'}
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded p-1 text-cf-muted hover:bg-cf-elevated hover:text-cf-text"
+          className="rounded-md p-1 text-cf-muted transition-colors hover:bg-cf-elevated hover:text-cf-text"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -91,8 +91,8 @@ export function CreateTaskDialog({ initialTask, onClose, onSubmit }: CreateTaskD
               setTitle(e.target.value);
               if (validationError) setValidationError(null);
             }}
-            placeholder="Task title (required)"
-            className="w-full rounded border border-cf-border bg-cf-bg px-2.5 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent focus:outline-none"
+            placeholder="Task title"
+            className="w-full rounded-lg border border-cf-border bg-cf-bg px-2.5 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent/60 focus:outline-none"
           />
           {validationError && <p className="mt-1 text-[11px] text-cf-danger">{validationError}</p>}
         </div>
@@ -101,8 +101,8 @@ export function CreateTaskDialog({ initialTask, onClose, onSubmit }: CreateTaskD
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Short description (optional)"
-          className="w-full resize-none rounded border border-cf-border bg-cf-bg px-2.5 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent focus:outline-none"
+          placeholder="Description (optional)"
+          className="w-full resize-none rounded-lg border border-cf-border bg-cf-bg px-2.5 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent/60 focus:outline-none"
         />
 
         <div className="grid grid-cols-2 gap-2">
@@ -110,11 +110,11 @@ export function CreateTaskDialog({ initialTask, onClose, onSubmit }: CreateTaskD
             aria-label="Priority"
             value={priority}
             onChange={(e) => setPriority(e.target.value as TaskPriority)}
-            className="rounded border border-cf-border bg-cf-bg px-2 py-1.5 text-xs text-cf-text focus:border-cf-accent focus:outline-none"
+            className="rounded-lg border border-cf-border bg-cf-bg px-2 py-1.5 text-xs text-cf-text focus:border-cf-accent/60 focus:outline-none"
           >
-            <option value="low">Low Priority</option>
-            <option value="medium">Medium Priority</option>
-            <option value="high">High Priority</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
             <option value="urgent">Urgent</option>
           </select>
 
@@ -123,7 +123,7 @@ export function CreateTaskDialog({ initialTask, onClose, onSubmit }: CreateTaskD
             aria-label="Deadline"
             value={dueDateStr}
             onChange={(e) => setDueDateStr(e.target.value)}
-            className="rounded border border-cf-border bg-cf-bg px-2 py-1.5 text-xs text-cf-text focus:border-cf-accent focus:outline-none"
+            className="rounded-lg border border-cf-border bg-cf-bg px-2 py-1.5 text-xs text-cf-text focus:border-cf-accent/60 focus:outline-none"
           />
         </div>
 
@@ -131,23 +131,23 @@ export function CreateTaskDialog({ initialTask, onClose, onSubmit }: CreateTaskD
           type="text"
           value={tagsText}
           onChange={(e) => setTagsText(e.target.value)}
-          placeholder="Tags (comma-separated, optional)"
-          className="w-full rounded border border-cf-border bg-cf-bg px-2.5 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent focus:outline-none"
+          placeholder="Tags, comma-separated"
+          className="w-full rounded-lg border border-cf-border bg-cf-bg px-2.5 py-1.5 text-xs text-cf-text placeholder:text-cf-muted focus:border-cf-accent/60 focus:outline-none"
         />
 
         <div className="flex justify-end gap-1.5 pt-1">
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-cf-border px-2.5 py-1 text-xs text-cf-muted hover:bg-cf-elevated hover:text-cf-text"
+            className="rounded-md px-2.5 py-1 text-xs text-cf-muted transition-colors hover:bg-cf-elevated hover:text-cf-text"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded bg-cf-accent px-3 py-1 text-xs font-medium text-cf-bg hover:bg-cf-accentHover"
+            className="rounded-md bg-cf-accent px-3 py-1 text-xs font-medium text-cf-bg transition-colors hover:bg-cf-accentHover"
           >
-            {isEditing ? 'Save Changes' : 'Create Task'}
+            {isEditing ? 'Save' : 'Create'}
           </button>
         </div>
       </form>

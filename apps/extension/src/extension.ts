@@ -6,6 +6,7 @@ import { CodeFlowSidebarProvider } from './providers/sidebarProvider.js';
 import { StatusBarController } from './providers/statusBarController.js';
 import { createSqliteRepositories } from './storage/sqliteStore.js';
 import { ActivityMonitor } from './tracking/activityMonitor.js';
+import { TaskFileTracker } from './tracking/taskFileTracker.js';
 import { TimeTrackingService } from './tracking/timeTrackingService.js';
 import { Logger } from './utils/logger.js';
 
@@ -15,10 +16,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   logger.info('Activating CodeFlow extension...');
 
-  const { db, projectRepo, taskRepo, sessionRepo } = await createSqliteRepositories(
-    context,
-    logger,
-  );
+  const { db, projectRepo, taskRepo, sessionRepo, fileChangeRepo } =
+    await createSqliteRepositories(context, logger);
   context.subscriptions.push({
     dispose: () => {
       void db.close();
@@ -35,6 +34,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     projectService,
     taskService,
     timeTrackingService,
+    fileChangeRepo,
     logger,
     (snapshot) => {
       const activeOrPausedTask =
@@ -69,6 +69,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     },
   });
   context.subscriptions.push(activityMonitor);
+
+  const taskFileTracker = new TaskFileTracker(fileChangeRepo, timeTrackingService, async () => {
+    await sidebarProvider.pushState();
+  });
+  context.subscriptions.push(taskFileTracker);
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(CodeFlowSidebarProvider.viewType, sidebarProvider, {

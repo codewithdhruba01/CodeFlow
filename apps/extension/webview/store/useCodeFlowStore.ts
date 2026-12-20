@@ -5,6 +5,7 @@ import type {
   Project,
   ProjectStats,
   Task,
+  TaskFileChange,
   TaskSortBy,
   TaskStatusFilter,
   WorkSessionWithSegments,
@@ -18,6 +19,7 @@ interface CodeFlowStore {
   activeSession: WorkSessionWithSegments | null;
   interruptedSession: InterruptedSessionInfo | null;
   taskSessions: Record<string, WorkSessionWithSegments[]>;
+  taskFileChanges: Record<string, TaskFileChange[]>;
   stats: ProjectStats;
   isCreateDialogOpen: boolean;
   editingTask: Task | null;
@@ -52,6 +54,7 @@ export const useCodeFlowStore = create<CodeFlowStore>((set) => ({
   activeSession: null,
   interruptedSession: null,
   taskSessions: {},
+  taskFileChanges: {},
   stats: EMPTY_STATS,
   isCreateDialogOpen: false,
   editingTask: null,
@@ -68,6 +71,7 @@ export const useCodeFlowStore = create<CodeFlowStore>((set) => ({
       activeSession: snapshot.activeSession,
       interruptedSession: snapshot.interruptedSession,
       taskSessions: snapshot.taskSessions,
+      taskFileChanges: snapshot.taskFileChanges,
       stats: snapshot.stats,
       errorMessage: null,
     }),
