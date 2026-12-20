@@ -104,57 +104,7 @@ sync is enabled.
 
 ### High-level system architecture
 
-```mermaid
-flowchart TB
-    subgraph Editor["Code Editor"]
-        VS["VS Code API / Compatible Editor"]
-        UI["CodeFlow Sidebar and Webview"]
-        SB["Status Bar and Commands"]
-    end
-
-    subgraph Extension["CodeFlow Extension"]
-        ADAPTER["Editor Adapter"]
-        CORE["Application Core"]
-        PROJECT["Project Manager"]
-        TASK["Task Manager"]
-        TIMER["Timer and Session Engine"]
-        ACTIVITY["Activity Monitor and Idle Detector"]
-        REPO["Repository Interfaces"]
-        SYNC["Synchronization Engine"]
-    end
-
-    subgraph Local["Local Device"]
-        DB[("SQLite Database")]
-        QUEUE[("Sync Queue")]
-        SECRETS["Editor Secret Storage"]
-    end
-
-    subgraph Cloud["Cloud Services - Optional"]
-        AUTH["Supabase Auth"]
-        API["Supabase Client / API"]
-        PG[("Supabase PostgreSQL")]
-    end
-
-    VS --> ADAPTER
-    UI <--> CORE
-    SB <--> CORE
-    ADAPTER --> PROJECT
-    ADAPTER --> ACTIVITY
-    CORE --> PROJECT
-    CORE --> TASK
-    CORE --> TIMER
-    ACTIVITY --> TIMER
-    PROJECT --> REPO
-    TASK --> REPO
-    TIMER --> REPO
-    REPO <--> DB
-    REPO --> QUEUE
-    SYNC <--> QUEUE
-    SYNC <--> API
-    API <--> AUTH
-    API <--> PG
-    SECRETS -. credentials .-> API
-```
+![High-level system architecture](./assets/high_level_architecture.svg)
 
 ### Architecture layers
 
@@ -200,17 +150,7 @@ PostgreSQL, and row-level security
 
 CodeFlow uses manual task selection with automatic activity signals.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Todo
-    Todo --> InProgress: Start task
-    InProgress --> Paused: Pause / idle threshold
-    Paused --> InProgress: Resume / activity confirmed
-    InProgress --> InProgress: Record active segment
-    Paused --> Done: Complete task
-    InProgress --> Done: Complete task
-    Done --> Todo: Reopen task
-```
+![Time-tracking model](./assets/Time_tracking_model.svg)
 
 A task's selected/active state is distinct from its status. The active
 task is the task currently associated with the developer's work session.
@@ -290,19 +230,7 @@ erDiagram
 Cloud sync is optional. CodeFlow must remain useful when the user is
 offline or has not connected an account.
 
-```mermaid
-flowchart TD
-    A["User creates or updates data"] --> B["Validate and save to SQLite"]
-    B --> C["Add operation to sync queue"]
-    C --> D{"Cloud sync enabled and online?"}
-    D -->|No| E["Keep local data and queue operation"]
-    D -->|Yes| F["Send operation to Supabase"]
-    F --> G{"Server accepted change?"}
-    G -->|Yes| H["Update sync state"]
-    G -->|No| I["Retry with backoff or flag conflict"]
-    I --> F
-    E --> D
-```
+![Local-first cloud synchronization](./assets/Local_first_cloud_synchronization.svg)
 
 Synchronization requirements:
 
