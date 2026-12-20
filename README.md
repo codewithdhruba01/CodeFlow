@@ -59,15 +59,15 @@ CodeFlow brings these answers into one developer-focused workflow.
 
 ### MVP
 
-- [ ] Detect the currently opened workspace.
-- [ ] Create and manage project-specific tasks.
-- [ ] Update task status and priority.
-- [ ] Start, pause, resume, switch, and complete tasks.
-- [ ] Track active work sessions and session history.
-- [ ] Detect editor inactivity and account for idle time.
-- [ ] Persist projects, tasks, and sessions locally with SQLite.
-- [ ] Recover interrupted sessions after an editor restart.
-- [ ] Show project progress and basic time summaries.
+- [x] Detect the currently opened workspace.
+- [x] Create and manage project-specific tasks.
+- [x] Update task status and priority.
+- [x] Start, pause, resume, switch, and complete tasks.
+- [x] Track active work sessions and session history.
+- [x] Detect editor inactivity and account for idle time.
+- [x] Persist projects, tasks, and sessions locally with SQLite.
+- [x] Recover interrupted sessions after an editor restart.
+- [ ] Show project progress and basic time summaries (Dashboard in Phase 5).
 
 ### Planned
 
@@ -108,33 +108,15 @@ sync is enabled.
 
 ### Architecture layers
 
----
-
-Layer Responsibility
-
----
-
-Editor integration Workspace detection, editor events,
-commands, sidebar, and status bar
-
-Presentation React-based Webview UI and user
-interactions
-
-Application core Project, task, timer, session, and
-reporting use cases
-
-Tracking Activity signals, idle detection,
-and session segment management
-
-Local persistence SQLite schema, migrations,
-repositories, and transactions
-
-Synchronization Queue processing, retries, version
-checks, and conflict handling
-
-Cloud Supabase authentication,
-PostgreSQL, and row-level security
------------------------------------------------------------------------
+| Layer              | Responsibility                                                        |
+| :----------------- | :-------------------------------------------------------------------- |
+| Editor integration | Workspace detection, editor events, commands, sidebar, and status bar |
+| Presentation       | React-based Webview UI and user interactions                          |
+| Application core   | Project, task, timer, session, and reporting use cases                |
+| Tracking           | Activity signals, idle detection, and session segment management      |
+| Local persistence  | SQLite schema, migrations, repositories, and transactions             |
+| Synchronization    | Queue processing, retries, version checks, and conflict handling      |
+| Cloud              | Supabase authentication, PostgreSQL, and row-level security           |
 
 ### Core design rules
 
@@ -250,144 +232,66 @@ switching or merging sessions.
 
 ## Technology stack
 
-Area Technology
-
----
-
-Extension platform VS Code Extension API
-Language TypeScript
-UI React
-Styling Tailwind CSS
-UI state Zustand
-Local database SQLite
-Cloud database Supabase PostgreSQL
-Authentication Supabase Auth
-Build esbuild
-Package manager pnpm
-Unit testing Vitest
-Extension testing VS Code Extension Test Framework
-Code quality ESLint and Prettier
-CI GitHub Actions
-
-Use compatible, maintained package versions and verify editor/runtime
-compatibility before selecting native SQLite dependencies.
-
-## Repository structure
-
-The repository is planned as a pnpm monorepo:
-
-```text
-codeflow/
-├── apps/
-│   ├── extension/
-│   │   ├── src/
-│   │   │   ├── commands/
-│   │   │   ├── providers/
-│   │   │   ├── core/
-│   │   │   ├── storage/
-│   │   │   ├── sync/
-│   │   │   ├── tracking/
-│   │   │   ├── services/
-│   │   │   ├── utils/
-│   │   │   └── extension.ts
-│   │   ├── webview/
-│   │   │   └── src/
-│   │   │       ├── components/
-│   │   │       ├── pages/
-│   │   │       ├── hooks/
-│   │   │       ├── store/
-│   │   │       └── styles/
-│   │   ├── tests/
-│   │   ├── package.json
-│   │   └── esbuild.js
-│   │
-│   └── dashboard/
-│       └── src/
-│
-├── packages/
-│   ├── shared/
-│   │   └── src/
-│   │       ├── types/
-│   │       ├── constants/
-│   │       └── validators/
-│   └── database/
-│       ├── schema/
-│       └── migrations/
-│
-├── supabase/
-│   └── migrations/
-│
-├── docs/
-│   ├── PRD.md
-│   ├── architecture.md
-│   ├── design.md
-│   ├── database.md
-│   ├── privacy.md
-│   └── development-roadmap.md
-│
-├── .github/
-│   └── workflows/
-├── package.json
-├── pnpm-workspace.yaml
-├── README.md
-├── LICENSE
-└── CONTRIBUTING.md
-```
-
-The structure may evolve during implementation, but editor integration,
-business logic, UI, persistence, and synchronization should remain
-clearly separated.
+| Area               | Technology                                            |
+| :----------------- | :---------------------------------------------------- |
+| Extension platform | VS Code Extension API                                 |
+| Language           | TypeScript (strict mode)                              |
+| UI                 | React 18                                              |
+| Styling            | Tailwind CSS                                          |
+| UI state           | Zustand                                               |
+| Local database     | SQLite (`sql.js` WASM for cross-editor compatibility) |
+| Cloud database     | Supabase PostgreSQL                                   |
+| Authentication     | Supabase Auth                                         |
+| Build              | esbuild                                               |
+| Package manager    | pnpm                                                  |
+| Unit testing       | Vitest                                                |
+| Code quality       | ESLint and Prettier                                   |
+| CI                 | GitHub Actions                                        |
 
 ## Getting started
 
-> **Development setup is a planned workflow.** Exact commands and
-> scripts should match the package manifests created in the repository.
-
 ### Prerequisites
 
-- Node.js LTS
+- Node.js
 - pnpm
 - Git
-- Visual Studio Code
-- A C/C++ build toolchain if required by the selected native SQLite
-  package
-- Supabase project (only for cloud-sync development)
+- Visual Studio Code (or Cursor / VSCodium / Windsurf)
 
 ### Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/codeflow.git
-cd codeflow
+git clone https://github.com/codewithdhruba01/CodeFlow.git
+cd CodeFlow
 ```
 
-### Install dependencies
+### Install dependencies & build
 
 ```bash
 pnpm install
+pnpm build
+pnpm typecheck
+pnpm lint
+pnpm test
 ```
 
 ### Start extension development
 
-Open the repository in VS Code, select the extension app, and run its
-configured development/build task. Press `F5` to launch the Extension
-Development Host.
-
-The exact workspace scripts will be documented once the initial project
-scaffold is implemented.
+1. Open the `CodeFlow` repository in VS Code.
+2. Press `F5` (or run **Run CodeFlow Extension** from the Run and Debug panel).
+3. In the new `[Extension Development Host]` window, open any project folder.
+4. Click the **CodeFlow** icon in the Activity Bar to view the detected project and manage tasks.
 
 ## Development roadmap
 
-Phase Scope Status
-
----
-
-1 Extension foundation and workspace detection Planned
-2 Task creation and management Planned
-3 Timer, sessions, and idle detection Planned
-4 SQLite persistence and session recovery Planned
-5 Dashboard and productivity summaries Planned
-6 Supabase authentication and cloud sync Planned
-7 Testing, compatibility, and release Planned
+| Phase | Scope                                        | Status    |
+| :---- | :------------------------------------------- | :-------- |
+| 1     | Extension foundation and workspace detection | Completed |
+| 2     | Task creation and management                 | Completed |
+| 3     | Timer, sessions, and idle detection          | Completed |
+| 4     | SQLite persistence and session recovery      | Completed |
+| 5     | Dashboard and productivity summaries         | Planned   |
+| 6     | Supabase authentication and cloud sync       | Planned   |
+| 7     | Testing, compatibility, and release          | Planned   |
 
 ### MVP acceptance criteria
 
@@ -407,14 +311,12 @@ CodeFlow targets the VS Code Extension API. Compatibility with other
 editors depends on their support for the required extension APIs and
 runtime behavior.
 
-Editor Target
-
----
-
-Visual Studio Code Primary target
-Cursor Compatibility testing
-VSCodium Compatibility testing
-Windsurf Compatibility testing
+| Editor             | Target                |
+| :----------------- | :-------------------- |
+| Visual Studio Code | Primary target        |
+| Cursor             | Compatibility testing |
+| VSCodium           | Compatibility testing |
+| Windsurf           | Compatibility testing |
 
 Do not assume full compatibility until each target editor has been
 tested.
@@ -468,9 +370,8 @@ license metadata matches the actual license text.
 
 ## Project status
 
-**CodeFlow is currently in the planning / early development stage.**
-Features, architecture, and implementation details may change as the MVP
-is built and tested.
+**CodeFlow is in active MVP development (Phases 1–4 complete).**
+Workspace detection, task management, hybrid time tracking, and local SQLite persistence are implemented and tested; dashboard analytics and cloud sync are up next.
 
 ---
 
