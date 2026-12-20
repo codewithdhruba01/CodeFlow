@@ -1,18 +1,30 @@
+import { useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
   Clock,
+  History,
   Pause,
   Pencil,
   Play,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import { formatDuration, type Task, type TaskPriority, type TaskStatus } from '@codeflow/shared';
+import {
+  computeSegmentDurations,
+  formatDuration,
+  type Task,
+  type TaskPriority,
+  type TaskStatus,
+  type WorkSessionWithSegments,
+} from '@codeflow/shared';
+import { SessionHistoryList } from './SessionHistoryList';
 
 interface TaskCardProps {
   task: Task;
   isActive: boolean;
+  activeSession: WorkSessionWithSegments | null;
+  sessions: WorkSessionWithSegments[];
   onEdit: (task: Task) => void;
   onUpdateStatus: (taskId: string, status: TaskStatus) => void;
   onDelete: (taskId: string) => void;
@@ -38,7 +50,40 @@ const STATUS_BADGE: Record<TaskStatus, { label: string; style: string }> = {
   done: { label: 'Done', style: 'bg-cf-success/15 text-cf-success border-cf-success/30' },
 };
 
-export function TaskCard({ task, isActive, onEdit, onUpdateStatus, onDelete }: TaskCardProps) {
+export function TaskCard({
+  task,
+  isActive,
+  activeSession,
+  sessions,
+  onEdit,
+  onUpdateStatus,
+  onDelete,
+}: TaskCardProps) {
+  const [showHistory, setShowHistory] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  const isTrackingThisTask =
+    isActive && activeSession?.taskId === task.id && activeSession.status === 'active';
+
+  useEffect(() => {
+    if (!isTrackingThisTask) {
+      return;
+    }
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isTrackingThisTask]);
+
+  const displayedDuration = (() => {
+    if (!isTrackingThisTask || !activeSession) {
+      return task.totalDuration;
+    }
+    const completedSum = sessions
+      .filter((s) => s.id !== activeSession.id)
+      .reduce((acc, s) => acc + s.activeDuration, 0);
+    const liveActive = computeSegmentDurations(activeSession.segments, now).activeMs;
+    return completedSum + liveActive;
+  })();
+
   const isDone = task.status === 'done';
   const statusBadge = STATUS_BADGE[task.status];
   const isOverdue = Boolean(task.dueDate && !isDone && task.dueDate < Date.now());
@@ -55,7 +100,10 @@ export function TaskCard({ task, isActive, onEdit, onUpdateStatus, onDelete }: T
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             {isActive && (
-              <span className="h-2 w-2 shrink-0 rounded-full bg-cf-accent" title="Active task" />
+              <span
+                className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-cf-accent"
+                title="Active task"
+              />
             )}
             <h3
               className={`truncate text-xs font-medium ${
@@ -108,9 +156,13 @@ export function TaskCard({ task, isActive, onEdit, onUpdateStatus, onDelete }: T
       </div>
 
       <div className="mt-2.5 flex items-center justify-between border-t border-cf-border/60 pt-2">
-        <div className="flex items-center gap-1 font-mono text-[11px] text-cf-muted">
+        <div
+          className={`flex items-center gap-1 font-mono text-[11px] ${
+            isTrackingThisTask ? 'font-semibold text-cf-accent' : 'text-cf-muted'
+          }`}
+        >
           <Clock className="h-3 w-3" />
-          <span>{formatDuration(task.totalDuration)}</span>
+          <span>{formatDuration(displayedDuration)}</span>
         </div>
 
         <div className="flex items-center gap-1">
@@ -137,6 +189,20 @@ export function TaskCard({ task, isActive, onEdit, onUpdateStatus, onDelete }: T
               <span>Pause</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setShowHistory((prev) => !prev)}
+            title="Session history"
+            className={`flex items-center gap-0.5 rounded p-1 text-[10px] ${
+              showHistory
+                ? 'bg-cf-accent/15 text-cf-accent'
+                : 'text-cf-muted hover:bg-cf-elevated hover:text-cf-text'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            {sessions.length > 0 && <span className="font-mono">{sessions.length}</span>}
+          </button>
 
           <button
             type="button"
@@ -177,6 +243,8 @@ export function TaskCard({ task, isActive, onEdit, onUpdateStatus, onDelete }: T
           </button>
         </div>
       </div>
+
+      {showHistory && <SessionHistoryList sessions={sessions} />}
     </div>
   );
 }

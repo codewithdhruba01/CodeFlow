@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeProjectStats,
+  computeSegmentDurations,
   filterTasks,
   formatDuration,
   generateId,
   sortTasks,
   validateTaskTitle,
 } from '../src/utils.js';
-import type { Task } from '../src/types.js';
+import type { SessionSegment, Task } from '../src/types.js';
 
 describe('@codeflow/shared utils', () => {
   it('generates unique UUIDs', () => {
@@ -109,5 +110,19 @@ describe('@codeflow/shared utils', () => {
     expect(filterTasks(tasks, 'all', 'auth').map((t) => t.id)).toEqual(['2']);
     expect(sortTasks(tasks, 'priority_desc').map((t) => t.id)).toEqual(['2', '1']);
     expect(sortTasks(tasks, 'created_asc').map((t) => t.id)).toEqual(['1', '2']);
+  });
+
+  it('computes active, paused, and idle durations from segments', () => {
+    const segments: SessionSegment[] = [
+      { id: 's1', sessionId: 'sess1', startedAt: 1000, endedAt: 6000, segmentType: 'active' },
+      { id: 's2', sessionId: 'sess1', startedAt: 6000, endedAt: 9000, segmentType: 'idle' },
+      { id: 's3', sessionId: 'sess1', startedAt: 9000, endedAt: 11000, segmentType: 'paused' },
+      { id: 's4', sessionId: 'sess1', startedAt: 11000, segmentType: 'active' },
+    ];
+
+    const result = computeSegmentDurations(segments, 15000);
+    expect(result.activeMs).toBe(9000);
+    expect(result.idleMs).toBe(3000);
+    expect(result.pausedMs).toBe(2000);
   });
 });

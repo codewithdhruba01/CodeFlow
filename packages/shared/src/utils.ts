@@ -1,5 +1,6 @@
 import type {
   ProjectStats,
+  SessionSegment,
   Task,
   TaskPriority,
   TaskSortBy,
@@ -147,4 +148,35 @@ export function sortTasks(tasks: readonly Task[], sortBy: TaskSortBy = 'created_
     }
   });
   return copy;
+}
+
+/**
+ * Computes active, paused, and idle durations (in ms) from recorded session segments.
+ * Never relies on an in-memory interval; derives durations strictly from timestamps.
+ */
+export function computeSegmentDurations(
+  segments: readonly SessionSegment[],
+  now = Date.now(),
+): { activeMs: number; pausedMs: number; idleMs: number } {
+  let activeMs = 0;
+  let pausedMs = 0;
+  let idleMs = 0;
+
+  for (const seg of segments) {
+    const end = seg.endedAt ?? now;
+    const delta = Math.max(0, end - seg.startedAt);
+    switch (seg.segmentType) {
+      case 'active':
+        activeMs += delta;
+        break;
+      case 'paused':
+        pausedMs += delta;
+        break;
+      case 'idle':
+        idleMs += delta;
+        break;
+    }
+  }
+
+  return { activeMs, pausedMs, idleMs };
 }

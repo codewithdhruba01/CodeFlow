@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import type {
   CodeFlowStateSnapshot,
+  InterruptedSessionInfo,
   Project,
   ProjectStats,
   Task,
   TaskSortBy,
   TaskStatusFilter,
+  WorkSessionWithSegments,
 } from '@codeflow/shared';
 
 interface CodeFlowStore {
@@ -13,6 +15,9 @@ interface CodeFlowStore {
   projects: Project[];
   tasks: Task[];
   activeTaskId: string | null;
+  activeSession: WorkSessionWithSegments | null;
+  interruptedSession: InterruptedSessionInfo | null;
+  taskSessions: Record<string, WorkSessionWithSegments[]>;
   stats: ProjectStats;
   isCreateDialogOpen: boolean;
   editingTask: Task | null;
@@ -44,6 +49,9 @@ export const useCodeFlowStore = create<CodeFlowStore>((set) => ({
   projects: [],
   tasks: [],
   activeTaskId: null,
+  activeSession: null,
+  interruptedSession: null,
+  taskSessions: {},
   stats: EMPTY_STATS,
   isCreateDialogOpen: false,
   editingTask: null,
@@ -57,6 +65,9 @@ export const useCodeFlowStore = create<CodeFlowStore>((set) => ({
       projects: snapshot.projects,
       tasks: snapshot.tasks,
       activeTaskId: snapshot.activeTaskId,
+      activeSession: snapshot.activeSession,
+      interruptedSession: snapshot.interruptedSession,
+      taskSessions: snapshot.taskSessions,
       stats: snapshot.stats,
       errorMessage: null,
     }),

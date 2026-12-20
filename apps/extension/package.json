@@ -55,6 +55,10 @@
         "command": "codeflow.refresh",
         "title": "CodeFlow: Refresh",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "codeflow.timerMenu",
+        "title": "CodeFlow: Timer Controls"
       }
     ],
     "menus": {

@@ -22,6 +22,11 @@ export type WebviewToExtensionMessage =
       payload: { taskId: string; status: TaskStatus };
     }
   | { type: 'task:delete'; payload: { taskId: string } }
+  | { type: 'session:start'; payload: { taskId: string } }
+  | { type: 'session:pause'; payload: { taskId: string } }
+  | { type: 'session:resume'; payload: { taskId: string } }
+  | { type: 'session:recoverResume'; payload: { sessionId: string } }
+  | { type: 'session:recoverDiscard'; payload: { sessionId: string } }
   | { type: 'ui:openSettings' }
   | { type: 'ui:refresh' };
 

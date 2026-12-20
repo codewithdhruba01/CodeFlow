@@ -69,6 +69,18 @@ export interface SessionSegment {
   segmentType: SegmentType;
 }
 
+export interface WorkSessionWithSegments extends WorkSession {
+  segments: SessionSegment[];
+  activeDuration: number;
+  pausedDuration: number;
+  idleDuration: number;
+}
+
+export interface InterruptedSessionInfo {
+  session: WorkSessionWithSegments;
+  task: Task;
+}
+
 export interface ProjectStats {
   totalTasks: number;
   todoTasks: number;
@@ -84,5 +96,8 @@ export interface CodeFlowStateSnapshot {
   projects: Project[];
   tasks: Task[];
   activeTaskId: string | null;
+  activeSession: WorkSessionWithSegments | null;
+  interruptedSession: InterruptedSessionInfo | null;
+  taskSessions: Record<string, WorkSessionWithSegments[]>;
   stats: ProjectStats;
 }

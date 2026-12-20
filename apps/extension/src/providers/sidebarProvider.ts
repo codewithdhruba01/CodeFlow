@@ -5,10 +5,12 @@ import type {
   ExtensionToWebviewMessage,
   Project,
   WebviewToExtensionMessage,
+  WorkSessionWithSegments,
 } from '@codeflow/shared';
 import type { ProjectService } from '../core/projectService.js';
 import type { TaskService } from '../core/taskService.js';
 import { detectAllWorkspaces, detectPrimaryWorkspace } from '../core/workspaceDetector.js';
+import type { TimeTrackingService } from '../tracking/timeTrackingService.js';
 import type { Logger } from '../utils/logger.js';
 
 export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
@@ -21,7 +23,9 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
     private readonly extensionUri: vscode.Uri,
     private readonly projectService: ProjectService,
     private readonly taskService: TaskService,
+    private readonly timeTrackingService: TimeTrackingService,
     private readonly logger: Logger,
+    private readonly onStateSynced?: (snapshot: CodeFlowStateSnapshot) => void,
   ) {}
 
   resolveWebviewView(
@@ -59,11 +63,12 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
   }
 
   async pushState(): Promise<void> {
+    const snapshot = await this.buildSnapshot();
+    this.onStateSynced?.(snapshot);
     if (!this.view) {
       return;
     }
 
-    const snapshot = await this.buildSnapshot();
     this.postMessage({ type: 'state:sync', payload: snapshot });
   }
 
@@ -114,11 +119,46 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
           break;
         }
         case 'task:updateStatus': {
-          await this.taskService.updateStatus(msg.payload.taskId, msg.payload.status);
+          const { taskId, status } = msg.payload;
+          if (status === 'in_progress') {
+            await this.timeTrackingService.resumeTask(taskId);
+          } else if (status === 'paused') {
+            await this.timeTrackingService.pauseTask(taskId, 'paused');
+          } else if (status === 'done') {
+            await this.timeTrackingService.completeTask(taskId);
+          } else {
+            await this.timeTrackingService.reopenTask(taskId);
+          }
+          await this.pushState();
+          break;
+        }
+        case 'session:start': {
+          await this.timeTrackingService.startTask(msg.payload.taskId);
+          await this.pushState();
+          break;
+        }
+        case 'session:pause': {
+          await this.timeTrackingService.pauseTask(msg.payload.taskId, 'paused');
+          await this.pushState();
+          break;
+        }
+        case 'session:resume': {
+          await this.timeTrackingService.resumeTask(msg.payload.taskId);
+          await this.pushState();
+          break;
+        }
+        case 'session:recoverResume': {
+          await this.timeTrackingService.resumeSession(msg.payload.sessionId);
+          await this.pushState();
+          break;
+        }
+        case 'session:recoverDiscard': {
+          await this.timeTrackingService.discardInterruptedSession(msg.payload.sessionId);
           await this.pushState();
           break;
         }
         case 'task:delete': {
+          await this.timeTrackingService.completeTask(msg.payload.taskId);
           await this.taskService.deleteTask(msg.payload.taskId);
           await this.pushState();
           break;
@@ -158,13 +198,26 @@ export class CodeFlowSidebarProvider implements vscode.WebviewViewProvider {
     const projects = await this.projectService.listProjects();
     const currentProject = await this.resolveActiveProject();
     const tasks = currentProject ? await this.taskService.listTasks(currentProject.id) : [];
-    const activeTask = tasks.find((t) => t.status === 'in_progress') ?? null;
+    const activeSession = await this.timeTrackingService.getActiveSession();
+    const interruptedSession = await this.timeTrackingService.getInterruptedSession();
+    const activeTask =
+      (activeSession ? tasks.find((t) => t.id === activeSession.taskId) : null) ??
+      tasks.find((t) => t.status === 'in_progress') ??
+      null;
+
+    const taskSessions: Record<string, WorkSessionWithSegments[]> = {};
+    for (const task of tasks) {
+      taskSessions[task.id] = await this.timeTrackingService.getSessionsForTask(task.id);
+    }
 
     return {
       currentProject,
       projects,
       tasks,
       activeTaskId: activeTask?.id ?? null,
+      activeSession,
+      interruptedSession,
+      taskSessions,
       stats: this.taskService.getStats(tasks),
     };
   }

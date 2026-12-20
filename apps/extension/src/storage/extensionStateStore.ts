@@ -1,9 +1,15 @@
 import type * as vscode from 'vscode';
-import type { Project, Task } from '@codeflow/shared';
-import type { IProjectRepository, ITaskRepository } from './repositories.js';
+import type { Project, SessionSegment, Task, WorkSession } from '@codeflow/shared';
+import type {
+  IProjectRepository,
+  ISessionRepository,
+  ITaskRepository,
+} from './repositories.js';
 
 const PROJECTS_KEY = 'codeflow.projects.v1';
 const TASKS_KEY = 'codeflow.tasks.v1';
+const SESSIONS_KEY = 'codeflow.sessions.v1';
+const SEGMENTS_KEY = 'codeflow.segments.v1';
 
 /**
  * Phase 1 persistent storage backed by VS Code globalState.
@@ -60,6 +66,65 @@ export class ExtensionStateStore {
     const tasks = this.state.get<Task[]>(TASKS_KEY, []);
     return tasks.find((t) => t.id === id && t.deletedAt === undefined) ?? null;
   }
+
+  async findSessionById(id: string): Promise<WorkSession | null> {
+    const sessions = this.state.get<WorkSession[]>(SESSIONS_KEY, []);
+    return sessions.find((s) => s.id === id) ?? null;
+  }
+
+  async findSessionsByTaskId(taskId: string): Promise<WorkSession[]> {
+    const sessions = this.state.get<WorkSession[]>(SESSIONS_KEY, []);
+    return sessions.filter((s) => s.taskId === taskId);
+  }
+
+  async findOpenSessions(): Promise<WorkSession[]> {
+    const sessions = this.state.get<WorkSession[]>(SESSIONS_KEY, []);
+    return sessions.filter((s) => s.status !== 'completed');
+  }
+
+  async saveSession(session: WorkSession): Promise<void> {
+    const sessions = this.state.get<WorkSession[]>(SESSIONS_KEY, []);
+    const idx = sessions.findIndex((s) => s.id === session.id);
+    const next = [...sessions];
+    if (idx >= 0) {
+      next[idx] = session;
+    } else {
+      next.push(session);
+    }
+    await this.state.update(SESSIONS_KEY, next);
+  }
+
+  async deleteSession(sessionId: string): Promise<void> {
+    const sessions = this.state.get<WorkSession[]>(SESSIONS_KEY, []);
+    await this.state.update(
+      SESSIONS_KEY,
+      sessions.filter((s) => s.id !== sessionId),
+    );
+    const segments = this.state.get<SessionSegment[]>(SEGMENTS_KEY, []);
+    await this.state.update(
+      SEGMENTS_KEY,
+      segments.filter((seg) => seg.sessionId !== sessionId),
+    );
+  }
+
+  async findSegmentsBySessionId(sessionId: string): Promise<SessionSegment[]> {
+    const segments = this.state.get<SessionSegment[]>(SEGMENTS_KEY, []);
+    return segments
+      .filter((seg) => seg.sessionId === sessionId)
+      .sort((a, b) => a.startedAt - b.startedAt);
+  }
+
+  async saveSegment(segment: SessionSegment): Promise<void> {
+    const segments = this.state.get<SessionSegment[]>(SEGMENTS_KEY, []);
+    const idx = segments.findIndex((s) => s.id === segment.id);
+    const next = [...segments];
+    if (idx >= 0) {
+      next[idx] = segment;
+    } else {
+      next.push(segment);
+    }
+    await this.state.update(SEGMENTS_KEY, next);
+  }
 }
 
 /**
@@ -68,6 +133,7 @@ export class ExtensionStateStore {
 export function createMementoRepositories(state: vscode.Memento): {
   projectRepo: IProjectRepository;
   taskRepo: ITaskRepository;
+  sessionRepo: ISessionRepository;
 } {
   const store = new ExtensionStateStore(state);
 
@@ -84,5 +150,15 @@ export function createMementoRepositories(state: vscode.Memento): {
     save: (task) => store.save(task),
   };
 
-  return { projectRepo, taskRepo };
+  const sessionRepo: ISessionRepository = {
+    findById: (id) => store.findSessionById(id),
+    findByTaskId: (taskId) => store.findSessionsByTaskId(taskId),
+    findOpenSessions: () => store.findOpenSessions(),
+    saveSession: (session) => store.saveSession(session),
+    deleteSession: (sessionId) => store.deleteSession(sessionId),
+    findSegmentsBySessionId: (sessionId) => store.findSegmentsBySessionId(sessionId),
+    saveSegment: (segment) => store.saveSegment(segment),
+  };
+
+  return { projectRepo, taskRepo, sessionRepo };
 }

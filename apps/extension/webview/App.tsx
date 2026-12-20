@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
-import { AlertCircle, CheckSquare } from 'lucide-react';
+import { AlertCircle, CheckSquare, RotateCcw } from 'lucide-react';
 import {
   filterTasks,
+  formatDuration,
   sortTasks,
   type ExtensionToWebviewMessage,
   type Task,
+  type WorkSessionWithSegments,
 } from '@codeflow/shared';
 import { CreateTaskDialog } from './components/CreateTaskDialog';
 import { Header } from './components/Header';
@@ -18,6 +20,8 @@ function TaskGroup({
   title,
   tasks,
   activeTaskId,
+  activeSession,
+  taskSessions,
   onEdit,
   onUpdateStatus,
   onDelete,
@@ -25,6 +29,8 @@ function TaskGroup({
   title: string;
   tasks: Task[];
   activeTaskId: string | null;
+  activeSession: WorkSessionWithSegments | null;
+  taskSessions: Record<string, WorkSessionWithSegments[]>;
   onEdit: (task: Task) => void;
   onUpdateStatus: (taskId: string, status: Task['status']) => void;
   onDelete: (taskId: string) => void;
@@ -47,6 +53,8 @@ function TaskGroup({
             key={task.id}
             task={task}
             isActive={task.id === activeTaskId}
+            activeSession={activeSession}
+            sessions={taskSessions[task.id] ?? []}
             onEdit={onEdit}
             onUpdateStatus={onUpdateStatus}
             onDelete={onDelete}
@@ -63,6 +71,9 @@ export function App() {
     projects,
     tasks,
     activeTaskId,
+    activeSession,
+    interruptedSession,
+    taskSessions,
     stats,
     isCreateDialogOpen,
     editingTask,
@@ -136,6 +147,45 @@ export function App() {
         onSearchQueryChange={setSearchQuery}
       />
 
+      {interruptedSession && (
+        <div className="border-b border-cf-warning/40 bg-cf-warning/10 px-3 py-2 text-xs">
+          <div className="flex items-center gap-1.5 font-medium text-cf-warning">
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+            <span>Interrupted session detected</span>
+          </div>
+          <p className="mt-1 text-[11px] text-cf-text">
+            Task <span className="font-semibold">{interruptedSession.task.title}</span> had an open
+            session ({formatDuration(interruptedSession.session.activeDuration)}).
+          </p>
+          <div className="mt-2 flex gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                postToExtension({
+                  type: 'session:recoverResume',
+                  payload: { sessionId: interruptedSession.session.id },
+                })
+              }
+              className="rounded bg-cf-accent px-2.5 py-1 text-[11px] font-medium text-cf-bg hover:bg-cf-accentHover"
+            >
+              Resume Session
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                postToExtension({
+                  type: 'session:recoverDiscard',
+                  payload: { sessionId: interruptedSession.session.id },
+                })
+              }
+              className="rounded border border-cf-border px-2.5 py-1 text-[11px] text-cf-muted hover:bg-cf-elevated hover:text-cf-text"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+
       {errorMessage && (
         <div className="flex items-center gap-2 border-b border-cf-danger/30 bg-cf-danger/10 px-3 py-2 text-xs text-cf-danger">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -195,6 +245,8 @@ export function App() {
             title="Active Working Task"
             tasks={[activeTask]}
             activeTaskId={activeTaskId}
+            activeSession={activeSession}
+            taskSessions={taskSessions}
             onEdit={setEditingTask}
             onUpdateStatus={handleUpdateStatus}
             onDelete={handleDelete}
@@ -235,6 +287,8 @@ export function App() {
                 title="In Progress"
                 tasks={visibleTasks.filter((t) => t.status === 'in_progress')}
                 activeTaskId={activeTaskId}
+                activeSession={activeSession}
+                taskSessions={taskSessions}
                 onEdit={setEditingTask}
                 onUpdateStatus={handleUpdateStatus}
                 onDelete={handleDelete}
@@ -244,6 +298,8 @@ export function App() {
               title="Paused"
               tasks={visibleTasks.filter((t) => t.status === 'paused')}
               activeTaskId={activeTaskId}
+              activeSession={activeSession}
+              taskSessions={taskSessions}
               onEdit={setEditingTask}
               onUpdateStatus={handleUpdateStatus}
               onDelete={handleDelete}
@@ -252,6 +308,8 @@ export function App() {
               title="Todo"
               tasks={visibleTasks.filter((t) => t.status === 'todo')}
               activeTaskId={activeTaskId}
+              activeSession={activeSession}
+              taskSessions={taskSessions}
               onEdit={setEditingTask}
               onUpdateStatus={handleUpdateStatus}
               onDelete={handleDelete}
@@ -260,6 +318,8 @@ export function App() {
               title="Completed"
               tasks={visibleTasks.filter((t) => t.status === 'done')}
               activeTaskId={activeTaskId}
+              activeSession={activeSession}
+              taskSessions={taskSessions}
               onEdit={setEditingTask}
               onUpdateStatus={handleUpdateStatus}
               onDelete={handleDelete}
@@ -270,6 +330,8 @@ export function App() {
             title={statusFilter.replace('_', ' ')}
             tasks={visibleTasks}
             activeTaskId={activeTaskId}
+            activeSession={activeSession}
+            taskSessions={taskSessions}
             onEdit={setEditingTask}
             onUpdateStatus={handleUpdateStatus}
             onDelete={handleDelete}
