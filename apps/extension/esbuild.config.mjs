@@ -1,11 +1,22 @@
 import esbuild from 'esbuild';
 import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
 
+const require = createRequire(import.meta.url);
 const isWatch = process.argv.includes('--watch');
+
+async function copySqlWasm() {
+  const wasmSource = require.resolve('sql.js/dist/sql-wasm.wasm', {
+    paths: [path.resolve('../../packages/database'), process.cwd()],
+  });
+  const wasmDest = path.resolve('dist/sql-wasm.wasm');
+  await fs.mkdir(path.dirname(wasmDest), { recursive: true });
+  await fs.copyFile(wasmSource, wasmDest);
+}
 
 async function buildTailwindCss() {
   const inputPath = path.resolve('webview/index.css');
@@ -54,6 +65,8 @@ async function main() {
     minify: !isWatch,
     plugins: [cssRebuildPlugin],
   });
+
+  await copySqlWasm();
 
   if (isWatch) {
     await Promise.all([extensionCtx.watch(), webviewCtx.watch()]);

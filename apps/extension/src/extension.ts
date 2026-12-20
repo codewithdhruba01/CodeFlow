@@ -4,7 +4,7 @@ import { ProjectService } from './core/projectService.js';
 import { TaskService } from './core/taskService.js';
 import { CodeFlowSidebarProvider } from './providers/sidebarProvider.js';
 import { StatusBarController } from './providers/statusBarController.js';
-import { createMementoRepositories } from './storage/extensionStateStore.js';
+import { createSqliteRepositories } from './storage/sqliteStore.js';
 import { ActivityMonitor } from './tracking/activityMonitor.js';
 import { TimeTrackingService } from './tracking/timeTrackingService.js';
 import { Logger } from './utils/logger.js';
@@ -15,7 +15,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   logger.info('Activating CodeFlow extension...');
 
-  const { projectRepo, taskRepo, sessionRepo } = createMementoRepositories(context.globalState);
+  const { db, projectRepo, taskRepo, sessionRepo } = await createSqliteRepositories(
+    context,
+    logger,
+  );
+  context.subscriptions.push({
+    dispose: () => {
+      void db.close();
+    },
+  });
   const projectService = new ProjectService(projectRepo);
   const taskService = new TaskService(taskRepo);
   const timeTrackingService = new TimeTrackingService(sessionRepo, taskRepo);

@@ -95,6 +95,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@codeflow/database": "workspace:*",
     "@codeflow/shared": "workspace:*",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
