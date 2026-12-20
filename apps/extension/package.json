@@ -1,0 +1,111 @@
+{
+  "name": "codeflow-extension",
+  "displayName": "CodeFlow",
+  "description": "Your code. Your tasks. Your progress. Offline-first developer task & time tracking.",
+  "version": "0.1.0",
+  "publisher": "codeflow",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "productivity",
+    "tasks",
+    "todo",
+    "time-tracking",
+    "offline-first"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codeflow-sidebar",
+          "title": "CodeFlow",
+          "icon": "resources/codeflow-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "codeflow-sidebar": [
+        {
+          "type": "webview",
+          "id": "codeflow.tasksView",
+          "name": "Tasks"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "codeflow.openSidebar",
+        "title": "CodeFlow: Open Sidebar"
+      },
+      {
+        "command": "codeflow.createTask",
+        "title": "CodeFlow: New Task",
+        "icon": "$(add)"
+      },
+      {
+        "command": "codeflow.refresh",
+        "title": "CodeFlow: Refresh",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "codeflow.createTask",
+          "when": "view == codeflow.tasksView",
+          "group": "navigation"
+        },
+        {
+          "command": "codeflow.refresh",
+          "when": "view == codeflow.tasksView",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CodeFlow",
+      "properties": {
+        "codeflow.idleThresholdMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 60,
+          "description": "Minutes of editor inactivity before active time tracking pauses."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "watch": "node esbuild.config.mjs --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p webview/tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@codeflow/shared": "workspace:*",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/vscode": "^1.85.0",
+    "autoprefixer": "^10.4.20",
+    "esbuild": "^0.24.2",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
