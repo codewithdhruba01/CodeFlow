@@ -3,8 +3,6 @@
 Thank you for your interest in contributing to **CodeFlow**!
 CodeFlow is an offline-first, privacy-conscious developer productivity and task-tracking extension.
 
----
-
 ## Development Setup
 
 ### Prerequisites
@@ -42,8 +40,6 @@ pnpm test        # Run all Vitest unit tests
 3. Open any project folder inside the `[Extension Development Host]` window.
 4. Click the **CodeFlow** icon in the Activity Bar to test your changes.
 
----
-
 ## Architecture & Coding Guidelines
 
 - **Keep core logic editor-agnostic:** Business logic in `packages/shared`, `packages/database`, `apps/extension/src/core`, and `apps/extension/src/tracking` must not depend directly on the `vscode` API.
@@ -51,8 +47,6 @@ pnpm test        # Run all Vitest unit tests
 - **Local-first & timestamp-driven:** Never rely on an in-memory `setInterval` as the source of truth for time tracking; always persist timestamps and derive durations from recorded segments.
 - **Privacy first:** Never collect source-code contents, keystrokes, passwords, API keys, environment variables, or terminal command contents.
 - **Keep components and services focused:** Prefer small, single-purpose modules and reusable React components.
-
----
 
 ## Pull Request Process
 
@@ -72,8 +66,6 @@ pnpm test        # Run all Vitest unit tests
    pnpm test
    ```
 5. Open a pull request with a clear summary of your changes and how you tested them.
-
----
 
 ## Reporting Issues
 
